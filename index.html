@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f7f7f7;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div class="p-6 max-w-lg mx-auto bg-white rounded-xl shadow-lg space-y-4">
+        <!-- Text Input Area -->
+        <textarea id="textInput" placeholder="Enter text for analysis..."
+            class="w-full p-3 border border-gray-300 rounded-md resize-none h-32 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+       
+        <!-- Analyze Button -->
+        <button id="submitBtn" class="w-full bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+            Analyze Text
+        </button>
+       
+        <!-- Result Area (Initially Hidden) -->
+        <div id="resultContainer" class="mt-4 p-4 bg-gray-100 rounded-md hidden">
+            <p class="font-semibold text-lg">Analysis Result:</p>
+            <div id="analysisResult" class="text-gray-700 space-y-1"></div>
+        </div>
+    </div>
+
+    <script>
+        const WEBHOOK_URL = "https://vedith.app.n8n.cloud/webhook/b4561a2a-10b8-49fc-ae7c-38c1ec51ec80";  // Replace with your actual n8n Webhook URL
+
+        document.getElementById('submitBtn').addEventListener('click', async () => {
+            const textToAnalyze = document.getElementById('textInput').value;
+            const resultElement = document.getElementById('analysisResult');
+
+            if (!textToAnalyze.trim()) {
+                alert('Please enter some text.');
+                return;
+            }
+
+            // Show loading message
+            resultElement.innerText = "Analyzing... please wait.";
+            document.getElementById('resultContainer').classList.remove('hidden');
+
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+    			method: 'POST',
+    			headers: { 'Content-Type': 'application/json' },
+    			body: JSON.stringify({ text_to_analyze: textToAnalyze })
+			}).then(res => {console.log('Repnse ======', res)});
+
+if (!response.ok) {
+    throw new Error(`HTTP error! Status: ${response.status}`);
+}
+
+// Try to parse JSON or fallback to plain text
+let data;
+try {
+console.log('Response ========', response)
+    data = JSON.parse(response);
+} catch (err) {
+    console.warn("Response was not valid JSON, returning raw text.");
+    data = { final_result: result };
+}
+		console.log('DATA+++++++++++++++', data);
+                // Display results
+                resultElement.innerHTML = `
+                    <p><strong>Sentiment:</strong> ${data.sentiment || "Not found"}</p>
+                    <p><strong>Explanation:</strong> ${data.explanation || "Not found"}</p>
+                `;
+
+            } catch (error) {
+                console.error("Analysis Error:", error);
+                resultElement.innerText = "Error: Could not connect to the automation engine. Check console for details.";
+            }
+        });
+    </script>
+
+</body>
+</html>
